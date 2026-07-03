@@ -10,6 +10,7 @@ import { UserScoreTotals } from "./issue-shared-types";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { generateErc721PermitSignature } from "./generate-erc721-permit-signature";
 import { BotConfig } from "../../types/configuration-types";
+import { prefundWalletWithFaucet } from "../../helpers/faucet";
 
 type TotalsById = { [userId: string]: UserScoreTotals };
 
@@ -88,6 +89,13 @@ async function generateComment(totals: TotalsById, issue: GitHubIssue, config: B
       ...erc20Permits.map((permit) => ({ type: "erc20-permit", ...permit })),
       ...erc721Permits.map((nftMint) => ({ type: "erc721-permit", ...nftMint })),
     ];
+
+    try {
+      await prefundWalletWithFaucet(beneficiaryAddress);
+    } catch (error) {
+      console.warn("Faucet prefund request failed", { beneficiaryAddress, error });
+    }
+
     const base64encodedClaimData = Buffer.from(JSON.stringify(claimData)).toString("base64");
     const claimUrl = new URL("https://pay.ubq.fi/");
     claimUrl.searchParams.append("claim", base64encodedClaimData);
